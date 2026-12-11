@@ -1,0 +1,11 @@
+{
+  "name": "wtn-hr-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HR, Leave, Inventory, and Timetable Substitution System on Cloudflare Pages + D1",
+  "scripts": {
+    "dev": "npx wrangler pages dev public --d1=DB",
+    "db:init-remote": "npx wrangler d1 execute school-db --remote --file=./schema_hr.sql",
+    "deploy": "npx wrangler pages deploy public"
+  }
+}

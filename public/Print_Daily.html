@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>รายงานลงเวลาทำงานรายวัน - โรงเรียนวัฒนศึกษา</title>
+  <link id="site-favicon" rel="icon" type="image/png" href="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w128">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/js/api.js"></script>
+  <style>
+    body { font-family: 'Sarabun', sans-serif; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="bg-white p-6 md:p-10 text-slate-800 max-w-4xl mx-auto">
+  <div class="no-print flex justify-end mb-4">
+    <button onclick="window.print()" class="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-sm shadow">🖨️ พิมพ์รายงาน</button>
+  </div>
+  <div id="print-content" class="text-center py-10 text-slate-400">กำลังโหลดข้อมูลรายงานลงเวลารายวัน...</div>
+  <script>
+    (async function() {
+      const targetDate = new URLSearchParams(window.location.search).get('date') || '';
+      const box = document.getElementById('print-content');
+      try {
+        const res = await callApi('getHRTimeDashboardStatsByDate', targetDate);
+        if (!res || !res.success) {
+          box.innerHTML = '<div class="text-red-500 font-bold">โหลดข้อมูลไม่สำเร็จ</div>';
+          return;
+        }
+        let rows = '';
+        (res.tableData || []).forEach((t, idx) => {
+          const inTime = t.inTime !== '-' ? t.inTime.split(' ').pop() : '-';
+          const outTime = t.outTime !== '-' ? t.outTime.split(' ').pop() : '-';
+          const color = t.status === 'ปกติ' ? '#16a34a' : (t.status === 'สาย' ? '#d97706' : '#dc2626');
+          rows += `<tr class="border-b">
+            <td class="p-2 text-center">${idx + 1}</td>
+            <td class="p-2 font-bold text-left">${t.name}</td>
+            <td class="p-2 text-center font-bold" style="color:#16a34a;">${inTime}</td>
+            <td class="p-2 text-center font-bold" style="color:#4f46e5;">${outTime}</td>
+            <td class="p-2 text-center font-bold" style="color:${color};">${t.status}</td>
+          </tr>`;
+        });
+        box.className = '';
+        box.innerHTML = `
+          <div class="text-center mb-6">
+            <h1 class="text-xl font-extrabold">รายงานการลงเวลาปฏิบัติงานประจำวัน</h1>
+            <p class="text-sm text-slate-600 mt-1">โรงเรียนวัฒนศึกษา • ประจำวันที่: ${res.queryDateStr}</p>
+          </div>
+          <div class="grid grid-cols-4 gap-3 mb-6 text-xs font-bold text-center">
+            <div class="p-3 bg-slate-100 rounded-xl">👥 บุคลากรทั้งหมด: ${res.total} คน</div>
+            <div class="p-3 bg-emerald-50 text-emerald-700 rounded-xl">✅ มาปกติ: ${res.present} คน</div>
+            <div class="p-3 bg-amber-50 text-amber-700 rounded-xl">⚠️ เข้างานสาย: ${res.late} คน</div>
+            <div class="p-3 bg-rose-50 text-rose-700 rounded-xl">❌ ขาด/ไม่มีข้อมูล: ${res.absent} คน</div>
+          </div>
+          <table class="w-full text-xs border border-slate-300">
+            <thead><tr class="bg-slate-800 text-white"><th class="p-2 w-12">ที่</th><th class="p-2 text-left">ชื่อ-สกุล</th><th class="p-2 w-28">เวลาเข้า</th><th class="p-2 w-28">เวลาออก</th><th class="p-2 w-32">สถานะ</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+      } catch (e) {
+        box.innerHTML = '<div class="text-red-500 font-bold">เกิดข้อผิดพลาด: ' + e.message + '</div>';
+      }
+    })();
+  </script>
+</body>
+</html>

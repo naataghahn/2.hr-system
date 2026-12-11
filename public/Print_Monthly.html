@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>รายงานลงเวลาทำงานรายเดือน - โรงเรียนวัฒนศึกษา</title>
+  <link id="site-favicon" rel="icon" type="image/png" href="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w128">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/js/api.js"></script>
+  <style>
+    body { font-family: 'Sarabun', sans-serif; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="bg-white p-6 md:p-10 text-slate-800 max-w-4xl mx-auto">
+  <div class="no-print flex justify-end mb-4">
+    <button onclick="window.print()" class="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-sm shadow">🖨️ พิมพ์รายงาน</button>
+  </div>
+  <div id="print-content" class="text-center py-10 text-slate-400">กำลังโหลดข้อมูลรายงานลงเวลารายเดือน...</div>
+  <script>
+    (async function() {
+      const p = new URLSearchParams(window.location.search);
+      const month = p.get('month') || '';
+      const year = p.get('year') || '';
+      const box = document.getElementById('print-content');
+      try {
+        const res = await callApi('getMonthlyAttendanceReportBackend', month, year);
+        if (!res || !res.success) {
+          box.innerHTML = '<div class="text-red-500 font-bold">โหลดข้อมูลไม่สำเร็จ</div>';
+          return;
+        }
+        let rows = '';
+        (res.data || []).forEach((t, idx) => {
+          rows += `<tr class="border-b">
+            <td class="p-2 text-center">${idx + 1}</td>
+            <td class="p-2 font-bold text-left">${t.name}</td>
+            <td class="p-2 text-center font-bold" style="color:#16a34a;">${t.normal}</td>
+            <td class="p-2 text-center font-bold" style="color:#d97706;">${t.late}</td>
+            <td class="p-2 text-center font-bold" style="color:#dc2626;">${t.absent}</td>
+            <td class="p-2 text-center font-bold bg-slate-50">${t.totalActive}</td>
+          </tr>`;
+        });
+        box.className = '';
+        box.innerHTML = `
+          <div class="text-center mb-6">
+            <h1 class="text-xl font-extrabold">สรุปสถิติการลงเวลาปฏิบัติงานรายเดือน</h1>
+            <p class="text-sm text-slate-600 mt-1">โรงเรียนวัฒนศึกษา • ประจำเดือน: ${res.monthNameText} พ.ศ. ${res.yearTh}</p>
+          </div>
+          <table class="w-full text-xs border border-slate-300">
+            <thead><tr class="bg-slate-800 text-white"><th class="p-2 w-12">ที่</th><th class="p-2 text-left">ชื่อ-สกุล</th><th class="p-2 w-24">ปกติ (วัน)</th><th class="p-2 w-24">สาย (วัน)</th><th class="p-2 w-24">อื่นๆ (วัน)</th><th class="p-2 w-28">รวมวันทำงาน</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+      } catch (e) {
+        box.innerHTML = '<div class="text-red-500 font-bold">เกิดข้อผิดพลาด: ' + e.message + '</div>';
+      }
+    })();
+  </script>
+</body>
+</html>
