@@ -131,10 +131,9 @@
       ระบบปฏิบัติงาน
   </div>
   
-  <button onclick="openGPSInNewTab()" id="menu-checkin" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-white/10 text-left text-indigo-100 font-medium focus:bg-white focus:text-indigo-800 focus:shadow-md group">
+  <button onclick="switchTab('checkin')" id="menu-checkin" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-white/10 text-left text-indigo-100 font-medium focus:bg-white focus:text-indigo-800 focus:shadow-md group">
       <i class="fa-solid fa-location-dot w-5 text-center text-emerald-400 text-lg group-focus:text-indigo-600 transition-colors"></i> 
       <span>ลงชื่อปฏิบัติงาน (GPS)</span>
-      <i class="fa-solid fa-arrow-up-right-from-square ml-auto text-[10px] text-emerald-300 opacity-70 group-focus:text-indigo-400"></i>
   </button>
 
   <button onclick="switchTab('leave')" id="menu-leave" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-white/10 text-left text-indigo-100 font-medium focus:bg-white focus:text-indigo-800 focus:shadow-md group">
@@ -1102,11 +1101,6 @@
         } else { tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-slate-400">ไม่มีข้อมูลบุคลากรในระบบฐานข้อมูลหลัก</td></tr>'; }
       } else { Swal.fire('ข้อผิดพลาด', res.message, 'error'); }
     });
-  }
-
-  function openGPSInNewTab() {
-    var url = 'https://script.google.com/a/macros/wtn.ac.th/s/AKfycbx5Q9Cae5Sm3s0860yuaKVevxmpA3cBjpHhmwUJ5_jzFhPOZPySXXx5EJrDiCs95b0zbA/exec';
-    window.open(url + '?page=checkin', '_blank');
   }
 
   // ลาและอนุมัติลา
