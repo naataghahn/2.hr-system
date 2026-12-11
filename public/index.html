@@ -179,6 +179,11 @@
       <span>จัดการพัสดุและประเภท</span>
   </button>
 
+  <button onclick="switchTab('system-config')" id="menu-system-config" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-white/10 text-left text-indigo-100 font-medium hidden border border-indigo-500/30 mt-2 focus:bg-white focus:text-indigo-800 focus:border-white focus:shadow-md group">
+      <i class="fa-solid fa-gear w-5 text-center text-amber-300 text-lg group-focus:text-indigo-600 transition-colors"></i> 
+      <span>ตั้งค่าระบบ (Config)</span>
+  </button>
+
   <hr class="border-white/10 my-4">
 
   <button onclick="openChangePasswordModal()" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-indigo-200 hover:bg-white/10 text-left transition-all font-medium mb-1 focus:bg-white focus:text-indigo-800 focus:shadow-md group">
@@ -265,6 +270,99 @@
       }
   }
 
+  function previewConfigLogo() {
+      var input = document.getElementById('cfg-logo');
+      var preview = document.getElementById('cfg-logo-preview');
+      if (!input || !preview) return;
+      var val = (input.value || '').trim();
+      if (!val) {
+          preview.classList.add('hidden');
+          preview.src = '';
+          return;
+      }
+      preview.src = typeof convertDriveUrlToDirect === 'function' ? convertDriveUrlToDirect(val) : val;
+      preview.classList.remove('hidden');
+  }
+
+  function loadSystemConfigForm() {
+      callApi('getSystemConfig').then(function(res) {
+          if (!res || !res.success || !res.config) {
+              Swal.fire('ข้อผิดพลาด', (res && res.message) || 'ไม่สามารถโหลดข้อมูล Config ได้', 'error');
+              return;
+          }
+          var cfg = res.config;
+          var setVal = function(id, v) {
+              var el = document.getElementById(id);
+              if (el && v !== undefined && v !== null) el.value = v;
+          };
+          setVal('cfg-system-title', cfg.SYSTEM_TITLE || '');
+          setVal('cfg-school-name', cfg.SCHOOL_NAME || '');
+          setVal('cfg-logo', cfg.LOGO || '');
+          setVal('cfg-school-lat', cfg.SCHOOL_LAT || cfg.school_lat || '');
+          setVal('cfg-school-lng', cfg.SCHOOL_LNG || cfg.school_lng || '');
+          setVal('cfg-allowed-radius', cfg.ALLOWED_RADIUS || '');
+          setVal('cfg-late-time', cfg.LATE_TIME || '08:00:00');
+          previewConfigLogo();
+      }).catch(function(err) {
+          Swal.fire('ข้อผิดพลาด', String(err), 'error');
+      });
+  }
+
+  function fillCurrentGPSForConfig() {
+      if (!navigator.geolocation) {
+          Swal.fire('ไม่รองรับ GPS', 'เบราว์เซอร์นี้ไม่รองรับการดึงพิกัดตำแหน่ง', 'warning');
+          return;
+      }
+      navigator.geolocation.getCurrentPosition(
+          function(pos) {
+              document.getElementById('cfg-school-lat').value = pos.coords.latitude.toFixed(6);
+              document.getElementById('cfg-school-lng').value = pos.coords.longitude.toFixed(6);
+              Swal.fire({ icon: 'success', title: 'ดึงพิกัดสำเร็จ', text: 'อัปเดตค่า Latitude / Longitude ปัจจุบันลงในฟอร์มแล้ว', timer: 1800, showConfirmButton: false });
+          },
+          function(err) {
+              Swal.fire('ไม่สามารถดึงพิกัดได้', err.message || 'กรุณาอนุญาตการเข้าถึงตำแหน่งในเบราว์เซอร์', 'error');
+          },
+          { enableHighAccuracy: true, timeout: 10000 }
+      );
+  }
+
+  function saveSystemConfigForm(event) {
+      event.preventDefault();
+      var btn = document.getElementById('cfg-save-btn');
+      if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> กำลังบันทึก...';
+      }
+      var payload = {
+          SYSTEM_TITLE: document.getElementById('cfg-system-title').value.trim(),
+          SCHOOL_NAME: document.getElementById('cfg-school-name').value.trim(),
+          LOGO: document.getElementById('cfg-logo').value.trim(),
+          SCHOOL_LAT: document.getElementById('cfg-school-lat').value.trim(),
+          SCHOOL_LNG: document.getElementById('cfg-school-lng').value.trim(),
+          ALLOWED_RADIUS: document.getElementById('cfg-allowed-radius').value.trim(),
+          LATE_TIME: document.getElementById('cfg-late-time').value.trim()
+      };
+      callApi('saveSystemConfig', payload).then(function(res) {
+          if (btn) {
+              btn.disabled = false;
+              btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> บันทึกการตั้งค่า';
+          }
+          if (res && res.success) {
+              if (typeof window.loadHrSiteConfig === 'function') window.loadHrSiteConfig();
+              if (typeof initSystemConfig === 'function') initSystemConfig();
+              Swal.fire('บันทึกสำเร็จ!', res.message || 'อัปเดตการตั้งค่าระบบเรียบร้อยแล้ว', 'success');
+          } else {
+              Swal.fire('เกิดข้อผิดพลาด', (res && res.message) || 'ไม่สามารถบันทึกข้อมูลได้', 'error');
+          }
+      }).catch(function(err) {
+          if (btn) {
+              btn.disabled = false;
+              btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> บันทึกการตั้งค่า';
+          }
+          Swal.fire('ข้อผิดพลาดเซิร์ฟเวอร์', String(err), 'error');
+      });
+  }
+
   var currentUser = {};
 
   function startupSequence() {
@@ -344,6 +442,8 @@
     
     let menuApproveLeave = document.getElementById('menu-approve-leave');
     if(menuApproveLeave) menuApproveLeave.classList.add('hidden');
+    let menuSystemConfig = document.getElementById('menu-system-config');
+    if(menuSystemConfig) menuSystemConfig.classList.add('hidden');
 
     if (isInventoryStaff) {
       document.getElementById('menu-issue-inventory').classList.remove('hidden');
@@ -352,6 +452,7 @@
     
     if (isManager) {
       if (menuApproveLeave) menuApproveLeave.classList.remove('hidden');
+      if (menuSystemConfig) menuSystemConfig.classList.remove('hidden');
     }
     
     if(typeof loadSystemGlobalConfig === 'function') {
@@ -480,7 +581,7 @@
       'checkin', 'leave', 'approve-leave', 
       'manage-timetable', 'search-timetable', 
       'req-inventory', 'issue-inventory', 'manage-inventory', 
-      'dash-time', 'dash-inventory'
+      'dash-time', 'dash-inventory', 'system-config'
     ];
     
     // 🌟 2. ล้างสถานะสีขาวและเงาออกจากทุกปุ่ม (รีเซ็ตกลับเป็นสี Indigo ปกติ)
@@ -546,6 +647,97 @@
       if(typeof initInventoryPanelRouter === 'function') initInventoryPanelRouter(tabName);
     }
     
+    else if (tabName === 'system-config') {
+      title.innerText = "ตั้งค่าระบบและพิกัดลงเวลา (Config)";
+      icon.innerHTML = '<i class="fa-solid fa-gear"></i>';
+
+      content.innerHTML = `
+        <div class="max-w-3xl mx-auto space-y-6 fade-in pb-10">
+          <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-100">
+              <div>
+                <h4 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                  <i class="fa-solid fa-sliders text-indigo-600"></i> กำหนดค่าพื้นฐานของระบบ (HR_Config)
+                </h4>
+                <p class="text-xs text-slate-400 mt-1">ค่าที่บันทึกจะถูกเก็บในฐานข้อมูล D1 และมีผลกับหน้าเว็บและระบบลงเวลา GPS ทันที</p>
+              </div>
+              <button type="button" onclick="loadSystemConfigForm()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-bold transition-colors shrink-0">
+                <i class="fa-solid fa-rotate-right mr-1"></i> โหลดค่าปัจจุบัน
+              </button>
+            </div>
+
+            <form id="system-config-form" onsubmit="saveSystemConfigForm(event)" class="space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">ชื่อระบบ (SYSTEM_TITLE)</label>
+                  <input type="text" id="cfg-system-title" required placeholder="เช่น ระบบงานบุคลากร (HR) , ลงเวลา" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                  <p class="text-[11px] text-slate-400 mt-1">ชื่อระบบที่จะแสดงบนหน้าเว็บและ Title</p>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">ชื่อโรงเรียน (SCHOOL_NAME)</label>
+                  <input type="text" id="cfg-school-name" required placeholder="เช่น โรงเรียนวัฒนศึกษา" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">ลิงก์รูปภาพโลโก้ (LOGO)</label>
+                <div class="flex items-center gap-3">
+                  <img id="cfg-logo-preview" src="" alt="Logo Preview" class="w-12 h-12 rounded-xl object-contain border border-slate-200 bg-slate-50 hidden shrink-0">
+                  <input type="url" id="cfg-logo" oninput="previewConfigLogo()" placeholder="https://drive.google.com/file/d/.../view?usp=sharing" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">รองรับลิงก์แชร์จาก Google Drive หรือ URL รูปภาพโดยตรง</p>
+              </div>
+
+              <div class="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
+                    <i class="fa-solid fa-location-crosshairs text-indigo-600"></i> พิกัดจุดศูนย์กลางลงเวลา (GPS Check-In)
+                  </div>
+                  <button type="button" onclick="fillCurrentGPSForConfig()" class="bg-white hover:bg-indigo-600 hover:text-white text-indigo-600 border border-indigo-200 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-2xs">
+                    <i class="fa-solid fa-crosshairs mr-1"></i> ดึงพิกัดปัจจุบันของฉัน
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">ละติจูดโรงเรียน (SCHOOL_LAT)</label>
+                    <input type="number" step="any" id="cfg-school-lat" required placeholder="19.546691" class="w-full px-3.5 py-2.5 border border-slate-200 bg-white rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">ลองจิจูดโรงเรียน (SCHOOL_LNG)</label>
+                    <input type="number" step="any" id="cfg-school-lng" required placeholder="99.741604" class="w-full px-3.5 py-2.5 border border-slate-200 bg-white rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">รัศมีที่อนุญาต (ALLOWED_RADIUS - เมตร)</label>
+                    <input type="number" min="1" step="1" id="cfg-allowed-radius" required placeholder="60" class="w-full px-3.5 py-2.5 border border-slate-200 bg-white rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <p class="text-[11px] text-slate-500 mt-1">ระยะห่างสูงสุดจากจุดศูนย์กลางที่อนุญาตให้ลงเวลา</p>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">เวลาเข้างานปกติ (LATE_TIME)</label>
+                    <input type="text" id="cfg-late-time" required pattern="^([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?$" placeholder="08:00:00" class="w-full px-3.5 py-2.5 border border-slate-200 bg-white rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <p class="text-[11px] text-slate-500 mt-1">รูปแบบ HH:MM:SS (มาช้ากว่าเวลานี้จะบันทึกสถานะ "สาย")</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2 flex justify-end">
+                <button type="submit" id="cfg-save-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl shadow-md transition-all flex items-center gap-2">
+                  <i class="fa-solid fa-floppy-disk"></i> บันทึกการตั้งค่า
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+
+      setTimeout(() => {
+        if (typeof loadSystemConfigForm === 'function') loadSystemConfigForm();
+      }, 100);
+    }
+
     else if (tabName === 'leave') {
       title.innerText = "ระบบยื่นขออนุญาตการลาออนไลน์"; 
       icon.innerHTML = '<i class="fa-solid fa-calendar-xmark"></i>';

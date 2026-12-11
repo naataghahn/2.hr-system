@@ -84,3 +84,54 @@ export async function changeUserPassword(db, teacherId, newPassword) {
     return { success: false, message: 'เกิดข้อผิดพลาด: ' + e.message };
   }
 }
+
+const CONFIG_KEY_DESCRIPTIONS = {
+  SYSTEM_TITLE: 'ชื่อระบบที่แสดงบนหน้าเว็บ',
+  SCHOOL_NAME: 'ชื่อโรงเรียน',
+  LOGO: 'ลิงก์รูปภาพโลโก้',
+  SCHOOL_LAT: 'พิกัด Latitude ศูนย์กลางของโรงเรียน',
+  SCHOOL_LNG: 'พิกัด Longitude ศูนย์กลางของโรงเรียน',
+  ALLOWED_RADIUS: 'รัศมีที่อนุญาตให้ลงเวลา (เมตร)',
+  LATE_TIME: 'เวลาเข้างานปกติ (หากมาสายกว่านี้ ระบบจะบันทึกสถานะว่า สาย)'
+};
+
+export async function saveSystemConfig(db, configData) {
+  try {
+    if (!configData || typeof configData !== 'object') {
+      return { success: false, message: 'ข้อมูลการตั้งค่าไม่ถูกต้อง' };
+    }
+
+    const normalized = {};
+    for (const [rawKey, rawVal] of Object.entries(configData)) {
+      const k = String(rawKey || '').trim().toUpperCase();
+      if (k in CONFIG_KEY_DESCRIPTIONS) {
+        normalized[k] = rawVal !== null && rawVal !== undefined ? String(rawVal).trim() : '';
+      }
+    }
+
+    for (const numKey of ['SCHOOL_LAT', 'SCHOOL_LNG', 'ALLOWED_RADIUS']) {
+      if (normalized[numKey] !== undefined && normalized[numKey] !== '') {
+        const parsed = Number(normalized[numKey]);
+        if (!Number.isFinite(parsed)) {
+          return { success: false, message: `ค่า ${numKey} ต้องเป็นตัวเลขที่ถูกต้อง` };
+        }
+      }
+    }
+
+    const entries = Object.entries(normalized);
+    if (entries.length === 0) {
+      return { success: false, message: 'ไม่พบรายการตั้งค่าที่ต้องการบันทึก' };
+    }
+
+    const stmt = db.prepare(
+      'INSERT INTO HR_Config (Key, Value, Description) VALUES (?, ?, ?) ON CONFLICT(Key) DO UPDATE SET Value = excluded.Value'
+    );
+    await db.batch(
+      entries.map(([k, v]) => stmt.bind(k, v, CONFIG_KEY_DESCRIPTIONS[k]))
+    );
+
+    return { success: true, message: 'บันทึกการตั้งค่าระบบเรียบร้อยแล้ว' };
+  } catch (e) {
+    return { success: false, message: 'เกิดข้อผิดพลาดในการบันทึก Config: ' + e.message };
+  }
+}
