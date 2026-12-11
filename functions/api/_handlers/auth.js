@@ -95,8 +95,17 @@ const CONFIG_KEY_DESCRIPTIONS = {
   LATE_TIME: 'เวลาเข้างานปกติ (หากมาสายกว่านี้ ระบบจะบันทึกสถานะว่า สาย)'
 };
 
-export async function saveSystemConfig(db, configData) {
+export async function saveSystemConfig(db, configData, teacherId) {
   try {
+    const tId = String(teacherId || '').trim();
+    if (!tId) {
+      return { success: false, message: 'ไม่มีสิทธิ์เข้าถึง: กรุณาเข้าสู่ระบบใหม่อีกครั้ง' };
+    }
+    const actor = await db.prepare('SELECT Role FROM Teachers WHERE TRIM(TeacherID) = ?').bind(tId).first();
+    if (!actor || !String(actor.Role || '').toLowerCase().includes('admin')) {
+      return { success: false, message: 'ไม่มีสิทธิ์เข้าถึง: เฉพาะผู้ดูแลระบบ (Admin) เท่านั้น' };
+    }
+
     if (!configData || typeof configData !== 'object') {
       return { success: false, message: 'ข้อมูลการตั้งค่าไม่ถูกต้อง' };
     }

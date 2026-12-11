@@ -8,7 +8,7 @@ import * as timetable from './_handlers/timetable.js';
 const ROUTES = {
   // Auth & Config
   getSystemConfig: (db) => auth.getSystemConfig(db),
-  saveSystemConfig: (db, args) => auth.saveSystemConfig(db, args[0]),
+  saveSystemConfig: (db, args) => auth.saveSystemConfig(db, args[0], args[1]),
   loginUser: (db, args) => auth.loginUser(db, args[0], args[1]),
   checkLineAutoLogin: (db, args) => auth.checkLineAutoLogin(db, args[0]),
   changeUserPassword: (db, args) => auth.changeUserPassword(db, args[0], args[1]),

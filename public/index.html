@@ -342,7 +342,7 @@
           ALLOWED_RADIUS: document.getElementById('cfg-allowed-radius').value.trim(),
           LATE_TIME: document.getElementById('cfg-late-time').value.trim()
       };
-      callApi('saveSystemConfig', payload).then(function(res) {
+      callApi('saveSystemConfig', payload, currentUser && currentUser.teacherId).then(function(res) {
           if (btn) {
               btn.disabled = false;
               btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> บันทึกการตั้งค่า';
@@ -438,7 +438,8 @@
     document.getElementById('menu-issue-inventory').classList.add('hidden');
     document.getElementById('menu-manage-inventory').classList.add('hidden');
 
-    var isManager = roleStr.includes("admin") || roleStr.includes("ผอ") || roleStr.includes("บริหาร") || roleStr.includes("บุคคล");
+    var isAdmin = roleStr.includes("admin");
+    var isManager = isAdmin || roleStr.includes("ผอ") || roleStr.includes("บริหาร") || roleStr.includes("บุคคล");
     
     let menuApproveLeave = document.getElementById('menu-approve-leave');
     if(menuApproveLeave) menuApproveLeave.classList.add('hidden');
@@ -452,6 +453,8 @@
     
     if (isManager) {
       if (menuApproveLeave) menuApproveLeave.classList.remove('hidden');
+    }
+    if (isAdmin) {
       if (menuSystemConfig) menuSystemConfig.classList.remove('hidden');
     }
     
@@ -648,6 +651,10 @@
     }
     
     else if (tabName === 'system-config') {
+      if (!String((currentUser && currentUser.role) || '').toLowerCase().includes('admin')) {
+        Swal.fire('ไม่มีสิทธิ์เข้าถึง', 'หน้าตั้งค่าระบบสงวนสิทธิ์เฉพาะผู้ดูแลระบบ (Admin) เท่านั้น', 'warning');
+        return;
+      }
       title.innerText = "ตั้งค่าระบบและพิกัดลงเวลา (Config)";
       icon.innerHTML = '<i class="fa-solid fa-gear"></i>';
 
