@@ -3358,9 +3358,10 @@ function updateActionBar() {
   if(!isAdminMode) return;
   let count = Object.keys(pendingAssignments).length; 
   let bar = document.getElementById('action-bar-save'); 
-  if (!bar) return;
+  let badge = document.getElementById('pending-count-badge');
+  if (!bar || !badge) return;
   
-  document.getElementById('pending-count-badge').innerText = count;
+  badge.innerText = count;
   if (count > 0) { 
     bar.classList.remove('hidden', 'translate-y-24', 'opacity-0'); 
     bar.classList.add('translate-y-0', 'opacity-100'); 
