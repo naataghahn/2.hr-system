@@ -8,7 +8,12 @@
 
   <script>
     window.onerror = function(msg, url, lineNo, columnNo, error) {
-      var errorDetails = '<b>❌ ข้อความข้อผิดพลาด:</b> ' + msg + '<br><b>📍 บรรทัดที่:</b> ' + lineNo;
+      if (String(msg) === 'Script error.' && (!lineNo || lineNo === 0)) {
+        console.warn('Ignored external script error:', url || '(unknown)');
+        return true;
+      }
+      if (!document.body) return false;
+      var errorDetails = '<b>❌ ข้อความข้อผิดพลาด:</b> ' + msg + '<br><b>📍 บรรทัดที่:</b> ' + lineNo + (url ? '<br><b>📄 ไฟล์:</b> ' + url : '');
       document.body.innerHTML = '<div style="padding: 40px; text-align: center;"><div style="background: #fee2e2; border: 2px solid #ef4444; padding: 30px; border-radius: 16px;">' +
         '<h1 style="color: #b91c1c;">🚨 พบข้อผิดพลาดในระบบ</h1><div style="text-align: left; background: #fff; padding: 20px; border-radius: 12px;">' + errorDetails + '</div>' +
         '<button onclick="sessionStorage.clear(); localStorage.clear(); location.reload();" style="margin-top: 20px; padding: 12px 24px; background: #ef4444; color: white; border-radius: 8px;">รีเซ็ตระบบ</button></div></div>';
